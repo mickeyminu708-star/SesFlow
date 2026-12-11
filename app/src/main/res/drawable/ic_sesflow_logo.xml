@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Left-aligned speaker cone -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M24,44 L35,44 L48,32 L48,76 L35,64 L24,64 Z" />
+
+    <!-- Vertical dynamic sound wave bars -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M58,40 L63,40 L63,68 L58,68 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M69,30 L74,30 L74,78 L69,78 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M80,44 L85,44 L85,64 L80,64 Z" />
+</vector>

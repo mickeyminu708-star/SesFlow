@@ -146,7 +146,6 @@ fun SesFlowAssistantScreen() {
     var isVideoRecordingActive by remember { mutableStateOf(false) }
     var pendingCameraMode by remember { mutableStateOf(PendingCameraMode.NONE) }
     var pendingContactNameForPerm by remember { mutableStateOf("") }
-    var pendingCallTargetForPerm by remember { mutableStateOf("") }
 
     val activityHistory = remember {
         mutableStateListOf(
@@ -276,14 +275,6 @@ fun SesFlowAssistantScreen() {
             } else {
                 detailLine = "'$pendingContactNameForPerm' naam ka contact nahi mila."
             }
-        }
-    }
-
-    val callPermLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { _ ->
-        if (pendingCallTargetForPerm.isNotBlank()) {
-            placePhoneCall(context, pendingCallTargetForPerm) { detailLine = it }
         }
     }
 
@@ -423,7 +414,6 @@ fun SesFlowAssistantScreen() {
                                 findPhoneContactIfPermitted(context, target)?.second.orEmpty()
                             }
                             if (resolved.isNotBlank()) {
-                                pendingCallTargetForPerm = resolved
                                 placePhoneCall(context, resolved) { detailLine = it }
                             } else {
                                 detailLine = "'$target' ke liye number nahi mila."
@@ -593,7 +583,7 @@ fun SesFlowAssistantScreen() {
                 Spacer(modifier = Modifier.width(10.dp))
                 Icon(
                     imageVector = Icons.Default.Mic,
-                    contentDescription = "Mic",
+                    contentDescription = "Voice Icon",
                     tint = if (voiceEngineOn) SesCyan else SesGray,
                     modifier = Modifier.size(22.dp)
                 )
@@ -667,7 +657,7 @@ fun SesFlowAssistantScreen() {
                 }
             }
 
-            // Mic Status Center
+            // Voice Status Center
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -691,7 +681,7 @@ fun SesFlowAssistantScreen() {
                 ) {
                     Icon(
                         imageVector = Icons.Default.Mic,
-                        contentDescription = "Mic State",
+                        contentDescription = "Voice State",
                         tint = Color.White,
                         modifier = Modifier.size(34.dp)
                     )

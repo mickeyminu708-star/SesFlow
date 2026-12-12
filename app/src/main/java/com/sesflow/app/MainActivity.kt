@@ -281,183 +281,183 @@ fun SesFlowAssistantScreen() {
     val speechLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (!voiceEngineOn) return@rememberLauncherForActivityResult
+        if (voiceEngineOn) {
+            if (result.resultCode == Activity.RESULT_OK) {
+                val spoken = result.data
+                    ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                    ?.firstOrNull()
+                    ?.trim()
+                    .orEmpty()
 
-        if (result.resultCode == Activity.RESULT_OK) {
-            val spoken = result.data
-                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-                ?.firstOrNull()
-                ?.trim()
-                .orEmpty()
+                if (spoken.isNotEmpty()) {
+                    lastHeard = spoken
+                    statusTitle = "PROCESSING..."
 
-            if (spoken.isNotEmpty()) {
-                lastHeard = spoken
-                statusTitle = "PROCESSING..."
-
-                when (classifyCommand(spoken, isVideoRecordingActive)) {
-                    CommandKind.STOP_VIDEO -> {
-                        isVideoRecordingActive = false
-                        playSingleBeepTone()
-                        actionBadge = "▶ Video Stopped + Beep"
-                        detailLine = "Video shoot band kar diya gaya hai aur single tone beep bajaya gaya."
-                        activityHistory.add(0, VoiceLogEntry(spoken, "Stopped", false))
-                        scheduleNextPrompt(1400L)
-                    }
-
-                    CommandKind.CAMERA_PHOTO -> {
-                        actionBadge = "▶ Opening Camera Photo"
-                        detailLine = "Photo click hone ke baad single tone beep bajega."
-                        activityHistory.add(0, VoiceLogEntry(spoken, "Active", true))
-                        launchCameraWithPermission(PendingCameraMode.PHOTO)
-                    }
-
-                    CommandKind.CAMERA_VIDEO -> {
-                        actionBadge = "▶ Opening Camera Video"
-                        detailLine = "Video shoot active hai. Band karne ke liye 'Ho gaya', 'Band karo', ya 'OK' bolein."
-                        activityHistory.add(0, VoiceLogEntry(spoken, "Recording", true))
-                        launchCameraWithPermission(PendingCameraMode.VIDEO)
-                    }
-
-                    CommandKind.MESSAGE_SEND -> {
-                        val possibleName = extractRecipientName(spoken)
-                        if (possibleName.isNotBlank()) {
-                            val match = findPhoneContactIfPermitted(context, possibleName)
-                            if (match != null) {
-                                selectedContactName = match.first
-                                selectedContactNumber = match.second
-                            } else if (selectedContactName.isBlank()) {
-                                selectedContactName = possibleName
-                            }
-                        }
-
-                        if (draftMessage.isBlank()) {
-                            actionBadge = "▶ Message Empty"
-                            detailLine = "Pehle message bolkar likhein, phir 'send kar do' bolein."
-                            activityHistory.add(0, VoiceLogEntry(spoken, "Needs Text", true))
+                    when (classifyCommand(spoken, isVideoRecordingActive)) {
+                        CommandKind.STOP_VIDEO -> {
+                            isVideoRecordingActive = false
+                            playSingleBeepTone()
+                            actionBadge = "▶ Video Stopped + Beep"
+                            detailLine = "Video shoot band kar diya gaya hai aur single tone beep bajaya gaya."
+                            activityHistory.add(0, VoiceLogEntry(spoken, "Stopped", false))
                             scheduleNextPrompt(1400L)
-                        } else {
-                            actionBadge = "▶ Sending Message"
-                            val finalText = if (selectedContactName.isNotBlank()) {
-                                "To: $selectedContactName\n$draftMessage"
-                            } else {
-                                draftMessage
-                            }
-                            detailLine = if (selectedContactName.isNotBlank()) {
-                                "$selectedContactName ko message bhejne ka option khola gaya."
-                            } else {
-                                "Message bhejne ka option khola gaya."
-                            }
-                            activityHistory.add(0, VoiceLogEntry(spoken, "Completed", false))
-                            openMessageShareSheet(context, finalText)
-                            scheduleNextPrompt(2500L)
                         }
-                    }
 
-                    CommandKind.MESSAGE_WRITE -> {
-                        val body = cleanMessageBody(spoken)
-                        if (body.isNotBlank()) {
-                            draftMessage = body
+                        CommandKind.CAMERA_PHOTO -> {
+                            actionBadge = "▶ Opening Camera Photo"
+                            detailLine = "Photo click hone ke baad single tone beep bajega."
+                            activityHistory.add(0, VoiceLogEntry(spoken, "Active", true))
+                            launchCameraWithPermission(PendingCameraMode.PHOTO)
                         }
-                        actionBadge = "▶ Message Typed"
-                        detailLine = "Message box mein likh diya gaya hai. Naam bolkar 'send kar do' bolein."
-                        activityHistory.add(0, VoiceLogEntry(spoken, "Draft Ready", true))
-                        scheduleNextPrompt(1400L)
-                    }
 
-                    CommandKind.CONTACT_SELECT -> {
-                        val nameQuery = cleanContactQuery(spoken)
-                        if (nameQuery.isBlank()) {
-                            actionBadge = "▶ Contact Name Missing"
-                            detailLine = "Kis contact ka naam chahiye, woh bolein."
-                            scheduleNextPrompt(1200L)
-                        } else {
-                            val hasPerm = ContextCompat.checkSelfPermission(
-                                context,
-                                Manifest.permission.READ_CONTACTS
-                            ) == PackageManager.PERMISSION_GRANTED
-                            if (!hasPerm) {
-                                pendingContactNameForPerm = nameQuery
-                                actionBadge = "▶ Permission Needed"
-                                detailLine = "Contact search ke liye permission maangi ja rahi hai."
-                                contactsPermLauncher.launch(Manifest.permission.READ_CONTACTS)
-                            } else {
-                                val found = findPhoneContact(context, nameQuery)
-                                if (found != null) {
-                                    selectedContactName = found.first
-                                    selectedContactNumber = found.second
-                                    actionBadge = "▶ Contact Selected"
-                                    detailLine = "Selected: ${found.first} (${found.second}). Ab 'send kar do' bolein."
-                                } else {
-                                    selectedContactName = nameQuery
-                                    selectedContactNumber = ""
-                                    actionBadge = "▶ Contact Not Found"
-                                    detailLine = "'$nameQuery' phonebook mein nahi mila; naam set kar diya gaya."
+                        CommandKind.CAMERA_VIDEO -> {
+                            actionBadge = "▶ Opening Camera Video"
+                            detailLine = "Video shoot active hai. Band karne ke liye 'Ho gaya', 'Band karo', ya 'OK' bolein."
+                            activityHistory.add(0, VoiceLogEntry(spoken, "Recording", true))
+                            launchCameraWithPermission(PendingCameraMode.VIDEO)
+                        }
+
+                        CommandKind.MESSAGE_SEND -> {
+                            val possibleName = extractRecipientName(spoken)
+                            if (possibleName.isNotBlank()) {
+                                val match = findPhoneContactIfPermitted(context, possibleName)
+                                if (match != null) {
+                                    selectedContactName = match.first
+                                    selectedContactNumber = match.second
+                                } else if (selectedContactName.isBlank()) {
+                                    selectedContactName = possibleName
                                 }
                             }
-                            activityHistory.add(0, VoiceLogEntry(spoken, "Completed", false))
-                            scheduleNextPrompt(1600L)
-                        }
-                    }
 
-                    CommandKind.CALL -> {
-                        val target = cleanCallTarget(spoken)
-                        if (target.isBlank()) {
-                            actionBadge = "▶ Call Target Missing"
-                            detailLine = "Kisko call karna hai, naam ya number bolein."
-                            scheduleNextPrompt(1200L)
-                        } else {
-                            actionBadge = "▶ Calling"
-                            val digits = target.filter { it.isDigit() || it == '+' }
-                            val resolved = if (digits.length >= 3) {
-                                digits
+                            if (draftMessage.isBlank()) {
+                                actionBadge = "▶ Message Empty"
+                                detailLine = "Pehle message bolkar likhein, phir 'send kar do' bolein."
+                                activityHistory.add(0, VoiceLogEntry(spoken, "Needs Text", true))
+                                scheduleNextPrompt(1400L)
                             } else {
-                                findPhoneContactIfPermitted(context, target)?.second.orEmpty()
+                                actionBadge = "▶ Sending Message"
+                                val finalText = if (selectedContactName.isNotBlank()) {
+                                    "To: $selectedContactName\n$draftMessage"
+                                } else {
+                                    draftMessage
+                                }
+                                detailLine = if (selectedContactName.isNotBlank()) {
+                                    "$selectedContactName ko message bhejne ka option khola gaya."
+                                } else {
+                                    "Message bhejne ka option khola gaya."
+                                }
+                                activityHistory.add(0, VoiceLogEntry(spoken, "Completed", false))
+                                openMessageShareSheet(context, finalText)
+                                scheduleNextPrompt(2500L)
                             }
-                            if (resolved.isNotBlank()) {
-                                placePhoneCall(context, resolved) { detailLine = it }
+                        }
+
+                        CommandKind.MESSAGE_WRITE -> {
+                            val body = cleanMessageBody(spoken)
+                            if (body.isNotBlank()) {
+                                draftMessage = body
+                            }
+                            actionBadge = "▶ Message Typed"
+                            detailLine = "Message box mein likh diya gaya hai. Naam bolkar 'send kar do' bolein."
+                            activityHistory.add(0, VoiceLogEntry(spoken, "Draft Ready", true))
+                            scheduleNextPrompt(1400L)
+                        }
+
+                        CommandKind.CONTACT_SELECT -> {
+                            val nameQuery = cleanContactQuery(spoken)
+                            if (nameQuery.isBlank()) {
+                                actionBadge = "▶ Contact Name Missing"
+                                detailLine = "Kis contact ka naam chahiye, woh bolein."
+                                scheduleNextPrompt(1200L)
                             } else {
-                                detailLine = "'$target' ke liye number nahi mila."
+                                val hasPerm = ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.READ_CONTACTS
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (!hasPerm) {
+                                    pendingContactNameForPerm = nameQuery
+                                    actionBadge = "▶ Permission Needed"
+                                    detailLine = "Contact search ke liye permission maangi ja rahi hai."
+                                    contactsPermLauncher.launch(Manifest.permission.READ_CONTACTS)
+                                } else {
+                                    val found = findPhoneContact(context, nameQuery)
+                                    if (found != null) {
+                                        selectedContactName = found.first
+                                        selectedContactNumber = found.second
+                                        actionBadge = "▶ Contact Selected"
+                                        detailLine = "Selected: ${found.first} (${found.second}). Ab 'send kar do' bolein."
+                                    } else {
+                                        selectedContactName = nameQuery
+                                        selectedContactNumber = ""
+                                        actionBadge = "▶ Contact Not Found"
+                                        detailLine = "'$nameQuery' phonebook mein nahi mila; naam set kar diya gaya."
+                                    }
+                                }
+                                activityHistory.add(0, VoiceLogEntry(spoken, "Completed", false))
+                                scheduleNextPrompt(1600L)
                             }
-                            activityHistory.add(0, VoiceLogEntry(spoken, "Completed", false))
+                        }
+
+                        CommandKind.CALL -> {
+                            val target = cleanCallTarget(spoken)
+                            if (target.isBlank()) {
+                                actionBadge = "▶ Call Target Missing"
+                                detailLine = "Kisko call karna hai, naam ya number bolein."
+                                scheduleNextPrompt(1200L)
+                            } else {
+                                actionBadge = "▶ Calling"
+                                val digits = target.filter { it.isDigit() || it == '+' }
+                                val resolved = if (digits.length >= 3) {
+                                    digits
+                                } else {
+                                    findPhoneContactIfPermitted(context, target)?.second.orEmpty()
+                                }
+                                if (resolved.isNotBlank()) {
+                                    placePhoneCall(context, resolved) { detailLine = it }
+                                } else {
+                                    detailLine = "'$target' ke liye number nahi mila."
+                                }
+                                activityHistory.add(0, VoiceLogEntry(spoken, "Completed", false))
+                                scheduleNextPrompt(2500L)
+                            }
+                        }
+
+                        CommandKind.MEDIA_SEARCH -> {
+                            val query = cleanMediaQuery(spoken).ifBlank { spoken }
+                            actionBadge = "▶ Executing YouTube Search"
+                            detailLine = "Searching '$query' on YouTube..."
+                            activityHistory.add(0, VoiceLogEntry(spoken, "Active", true))
+                            openYouTubeSearchQuery(context, query)
                             scheduleNextPrompt(2500L)
                         }
-                    }
 
-                    CommandKind.MEDIA_SEARCH -> {
-                        val query = cleanMediaQuery(spoken).ifBlank { spoken }
-                        actionBadge = "▶ Executing YouTube Search"
-                        detailLine = "Searching '$query' on YouTube..."
-                        activityHistory.add(0, VoiceLogEntry(spoken, "Active", true))
-                        openYouTubeSearchQuery(context, query)
-                        scheduleNextPrompt(2500L)
-                    }
+                        CommandKind.APP_OPEN -> {
+                            val appName = cleanAppTarget(spoken)
+                            if (appName.isBlank()) {
+                                actionBadge = "▶ App Name Missing"
+                                detailLine = "Kaunsa app kholna hai uska naam bolein."
+                                scheduleNextPrompt(1200L)
+                            } else {
+                                actionBadge = "▶ Opening App"
+                                launchInstalledApp(context, appName) { detailLine = it }
+                                activityHistory.add(0, VoiceLogEntry(spoken, "Completed", false))
+                                scheduleNextPrompt(2500L)
+                            }
+                        }
 
-                    CommandKind.APP_OPEN -> {
-                        val appName = cleanAppTarget(spoken)
-                        if (appName.isBlank()) {
-                            actionBadge = "▶ App Name Missing"
-                            detailLine = "Kaunsa app kholna hai uska naam bolein."
-                            scheduleNextPrompt(1200L)
-                        } else {
-                            actionBadge = "▶ Opening App"
-                            launchInstalledApp(context, appName) { detailLine = it }
-                            activityHistory.add(0, VoiceLogEntry(spoken, "Completed", false))
-                            scheduleNextPrompt(2500L)
+                        CommandKind.UNKNOWN -> {
+                            actionBadge = "▶ Command Heard"
+                            detailLine = "Suna gaya: '$spoken'"
+                            activityHistory.add(0, VoiceLogEntry(spoken, "Active", true))
+                            scheduleNextPrompt(1400L)
                         }
                     }
-
-                    CommandKind.UNKNOWN -> {
-                        actionBadge = "▶ Command Heard"
-                        detailLine = "Suna gaya: '$spoken'"
-                        activityHistory.add(0, VoiceLogEntry(spoken, "Active", true))
-                        scheduleNextPrompt(1400L)
-                    }
+                } else {
+                    scheduleNextPrompt(900L)
                 }
             } else {
-                scheduleNextPrompt(900L)
+                scheduleNextPrompt(1500L)
             }
-        } else {
-            scheduleNextPrompt(1500L)
         }
     }
 
@@ -468,45 +468,44 @@ fun SesFlowAssistantScreen() {
             startVoicePrompt()
         } else {
             voiceEngineOn = false
-            SesFlowForegroundService.stopService(context)
             statusTitle = "VOICE OFF"
             detailLine = "Voice mode OFF hai. Battery safe hai."
         }
     }
 
     startVoicePrompt = {
-        if (!voiceEngineOn) return@startVoicePrompt
-        if (!SpeechRecognizer.isRecognitionAvailable(context)) {
-            statusTitle = "SPEECH UNAVAILABLE"
-            detailLine = "Is device par voice recognition service available nahi hai."
-        } else {
-            val hasMic = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.RECORD_AUDIO
-            ) == PackageManager.PERMISSION_GRANTED
-            if (hasMic) {
-                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                    putExtra(
-                        RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                        RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
-                    )
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
-                    putExtra(RecognizerIntent.EXTRA_PROMPT, "SesFlow voice command bolein...")
-                }
-                try {
-                    speechLauncher.launch(intent)
-                } catch (_: Exception) {
-                    detailLine = "Voice prompt kholne mein dikkat aayi."
-                }
+        if (voiceEngineOn) {
+            if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+                statusTitle = "SPEECH UNAVAILABLE"
+                detailLine = "Is device par voice recognition service available nahi hai."
             } else {
-                micPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                val hasMic = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.RECORD_AUDIO
+                ) == PackageManager.PERMISSION_GRANTED
+                if (hasMic) {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(
+                            RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                            RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                        )
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+                        putExtra(RecognizerIntent.EXTRA_PROMPT, "SesFlow voice command bolein...")
+                    }
+                    try {
+                        speechLauncher.launch(intent)
+                    } catch (_: Exception) {
+                        detailLine = "Voice prompt kholne mein dikkat aayi."
+                    }
+                } else {
+                    micPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                }
             }
         }
     }
 
     LaunchedEffect(voiceEngineOn) {
         if (voiceEngineOn) {
-            SesFlowForegroundService.startService(context)
             statusTitle = "LISTENING..."
             actionBadge = "▶ Voice Command Mode ON"
             detailLine = "Voice ON hai. Zaroorat padne par command dein; kaam na ho to OFF karein."
@@ -518,7 +517,6 @@ fun SesFlowAssistantScreen() {
             }, 800L)
         } else {
             handler.removeCallbacksAndMessages(null)
-            SesFlowForegroundService.stopService(context)
             statusTitle = "VOICE OFF"
             actionBadge = "▶ Battery Saver Mode"
             detailLine = "Voice command OFF hai. Koi extra load nahi chal raha."
@@ -1132,8 +1130,7 @@ private fun findPhoneContactIfPermitted(context: Context, nameQuery: String): Pa
         context,
         Manifest.permission.READ_CONTACTS
     ) == PackageManager.PERMISSION_GRANTED
-    if (!hasPerm) return null
-    return findPhoneContact(context, nameQuery)
+    return if (hasPerm) findPhoneContact(context, nameQuery) else null
 }
 
 private fun findPhoneContact(context: Context, nameQuery: String): Pair<String, String>? {
@@ -1163,19 +1160,18 @@ private fun placePhoneCall(context: Context, target: String, onStatus: (String) 
     val digits = target.filter { it.isDigit() || it == '+' }
     if (digits.length < 3) {
         onStatus("'$target' ke liye valid phone number nahi mila.")
-        return
+    } else {
+        val hasCallPerm = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.CALL_PHONE
+        ) == PackageManager.PERMISSION_GRANTED
+        val action = if (hasCallPerm) Intent.ACTION_CALL else Intent.ACTION_DIAL
+        val intent = Intent(action, Uri.parse("tel:$digits")).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+        onStatus(if (hasCallPerm) "Calling $digits..." else "Dialer khola gaya: $digits")
     }
-    val hasCallPerm = ContextCompat.checkSelfPermission(
-        context,
-        Manifest.permission.CALL_PHONE
-    ) == PackageManager.PERMISSION_GRANTED
-
-    val action = if (hasCallPerm) Intent.ACTION_CALL else Intent.ACTION_DIAL
-    val intent = Intent(action, Uri.parse("tel:$digits")).apply {
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-    context.startActivity(intent)
-    onStatus(if (hasCallPerm) "Calling $digits..." else "Dialer khola gaya: $digits")
 }
 
 private fun openMessageShareSheet(context: Context, messageText: String) {
@@ -1203,8 +1199,10 @@ private fun launchInstalledApp(context: Context, appName: String, onStatus: (Str
         if (launchIntent != null) {
             context.startActivity(launchIntent)
             onStatus("${found.loadLabel(pm)} khola gaya.")
-            return
+        } else {
+            onStatus("'$appName' ka launch intent nahi mila.")
         }
+    } else {
+        onStatus("'$appName' naam ka app nahi mila.")
     }
-    onStatus("'$appName' naam ka app nahi mila.")
 }

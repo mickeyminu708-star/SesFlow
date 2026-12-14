@@ -528,7 +528,6 @@ fun SesFlowAssistantScreen() {
             .fillMaxSize()
             .background(SesDarkBg)
     ) {
-        // Top Header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -595,7 +594,6 @@ fun SesFlowAssistantScreen() {
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Voice ON / OFF + Pro Mode Controls
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
@@ -655,7 +653,6 @@ fun SesFlowAssistantScreen() {
                 }
             }
 
-            // Voice Status Center
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -708,7 +705,6 @@ fun SesFlowAssistantScreen() {
                 )
             }
 
-            // Live Action Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
@@ -743,7 +739,6 @@ fun SesFlowAssistantScreen() {
                 }
             }
 
-            // Message & Contact Final Review Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
@@ -777,7 +772,6 @@ fun SesFlowAssistantScreen() {
                 }
             }
 
-            // 2x2 Feature Grid
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -813,7 +807,6 @@ fun SesFlowAssistantScreen() {
                 )
             }
 
-            // Recent Activity History
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
@@ -856,7 +849,6 @@ fun SesFlowAssistantScreen() {
             Spacer(modifier = Modifier.height(8.dp))
         }
 
-        // Fixed Screen Ad Slot for Free Users (hidden when Pro is active)
         if (!isProUser) {
             Box(
                 modifier = Modifier
@@ -886,7 +878,6 @@ fun SesFlowAssistantScreen() {
             }
         }
 
-        // Bottom Navigation Visual Bar
         NavigationBar(
             containerColor = Color(0xFF0A0D18),
             tonalElevation = 0.dp,
@@ -990,7 +981,6 @@ private fun playSingleBeepTone() {
             toneGen.release()
         }, 300L)
     } catch (_: Exception) {
-        // Ignore audio tone failure on restricted devices
     }
 }
 
